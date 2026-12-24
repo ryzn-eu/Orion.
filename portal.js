@@ -119,8 +119,21 @@ async function render(){
  button('Esci',()=>api.signOut(auth)).className='secondary'
  if(!user.emailVerified)button('Verifica email',async()=>{await api.sendEmailVerification(user);status('Controlla la posta e accedi di nuovo.')})
  try{
-  const {tickets,staff}=await call('me')
+  const {tickets,staff,line}=await call('me')
   if(current!==generation)return
+  node('h3','La mia linea Orion',section)
+  if(line){
+   const card=node('article',line.label+' · '+line.state,section)
+   node('p',line.used===null?'Consumi non disponibili':line.month+' · '+line.used.toLocaleString('it-IT')+' GB utilizzati',card)
+   node('small','Aggiornamento manuale dello staff · '+line.updated+' UTC',card)
+  }else{
+   node('p',user.emailVerified?'Per associare la linea apri una richiesta di assistenza. Lo staff verificherà la titolarità.':'Verifica la tua email per consultare i dati della linea.',section)
+  }
+  button('Verifica connessione al portale',async()=>{
+   const start=performance.now()
+   await call('notice',undefined,true)
+   status('Portale raggiungibile · risposta in '+Math.round(performance.now()-start)+' ms')
+  })
   node('h3','Le mie richieste',section)
   const select=node('select','',section)
   select.setAttribute('aria-label','Oggetto della richiesta')
@@ -153,6 +166,21 @@ async function render(){
   node('p',stats.users+' utenti con richieste · '+stats.total+' richieste',section)
   for(const t of rows){
    const el=row(t,section)
+   const details=node('details','',el)
+   node('summary','Aggiorna linea associata alla richiesta',details)
+   const form=node('form','',details)
+   form.innerHTML=`<label>Offerta<input name="plan" maxlength="60" required></label>
+    <label>Stato<select name="state"><option>In attivazione</option><option>Attiva</option><option>Manutenzione</option><option>Sospesa</option><option>Cessata</option></select></label>
+    <label>Mese<input type="month" name="month" required></label>
+    <label>GB utilizzati (facoltativo)<input name="used" type="number" step="any" min="0" max="10000000"></label>
+    <label><input style="width:auto" type="checkbox" required> Ho verificato la titolarità. Sostituisci i dati della linea dell’utente.</label>
+    <button>Salva linea</button>`
+   form.onsubmit=action(form.querySelector('button'),async()=>{
+    const fields=new FormData(form)
+    await call('line',{id:t.id,label:fields.get('plan'),state:fields.get('state'),month:fields.get('month'),used:fields.get('used')===''?null:Number(fields.get('used'))})
+    details.open=false
+    status('Linea aggiornata per la richiesta n. '+t.id)
+   })
    const response=node('textarea',t.reply||'',el)
    response.placeholder='Risposta privata'
    response.maxLength=350

@@ -22,7 +22,9 @@ export default {
    const staff=user.emailVerified===true&&user.email==='dev@infohorizon.it'
    if(req.method==='GET'&&path==='/me'){
     const tickets=await sql('SELECT id,topic,state,created,question,reply FROM tickets LEFT JOIN details ON ticket=id WHERE uid=? AND site=? ORDER BY id DESC LIMIT 50',uid,site).all()
-    return send({staff,tickets:tickets.results})
+    const line=site==='net-orion.it'&&user.emailVerified===true
+     ?await sql("SELECT label,state,used,month,updated FROM lines WHERE uid=?",uid).first():null
+    return send({staff,tickets:tickets.results,line})
    }
    if(!staff&&path!=='/ticket')return send({},403)
    if(req.method==='GET'&&path==='/queue'){
@@ -44,6 +46,15 @@ export default {
    if(staff&&path==='/notice'&&typeof data.message==='string'&&data.message.length<=240){
     await sql('INSERT OR REPLACE INTO notices(site,message) VALUES(?,?)',site,data.message.trim()).run()
     return send({ok:true})
+   }
+   if(staff&&site==='net-orion.it'&&path==='/line'&&Number.isSafeInteger(data.id)){
+    const {label,state,used,month}=data
+    if(typeof label!=='string'||!label.trim()||label.length>60||
+       !['In attivazione','Attiva','Manutenzione','Sospesa','Cessata'].includes(state)||
+       (used!==null&&(!Number.isFinite(used)||used<0||used>10000000))||
+       typeof month!=='string'||!/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(month))return send({},400)
+    const result=await sql('INSERT OR REPLACE INTO lines(uid,label,state,used,month) SELECT uid,?,?,?,? FROM tickets WHERE id=? AND site=?',label.trim(),state,used,month,data.id,site).run()
+    return send({},result.meta.changes?200:404)
    }
    if(staff&&path==='/reply'&&Number.isSafeInteger(data.id)&&typeof data.reply==='string'&&data.reply.trim()&&data.reply.length<=350){
     const r=await sql('UPDATE details SET reply=? WHERE ticket IN (SELECT id FROM tickets WHERE site=? AND id=?)',data.reply.trim(),site,data.id).run()

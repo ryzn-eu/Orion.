@@ -8,7 +8,7 @@ const DB={
  prepare(sql){
   const stmt=db.prepare(sql)
   return {bind:(...args)=>({
-   all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),
+   all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args)??null,
    run:()=>{const {changes,lastInsertRowid}=stmt.run(...args);return {meta:{changes,last_row_id:lastInsertRowid}}}
   })}
  },
@@ -42,3 +42,14 @@ for(let i=1;i<10;i++)assert.equal((await ticket()).status,200)
 assert.equal((await ticket()).status,429)
 origin='https://invalid.example'
 assert.equal((await request('me')).status,403)
+origin='https://net-orion.it'
+const line={id:1,label:'FWA',state:'Attiva',used:41,month:'2026-12'}
+assert.equal((await request('line',line)).status,403)
+user={localId:'b',email:'dev@infohorizon.it',emailVerified:true}
+assert.equal((await request('line',{...line,used:-3})).status,400)
+assert.equal((await request('line',line)).status,200)
+assert.equal((await (await request('me')).json()).line,null)
+user={localId:'a',emailVerified:true}
+assert.equal((await (await request('me')).json()).line.used,41)
+origin='https://infohorizon.it'
+assert.equal((await (await request('me')).json()).line,null)
