@@ -283,7 +283,7 @@
             <a href="#hardware">Terminali</a>
             <a href="#copertura" class="btn-nav">Verifica Copertura</a>
         </div>
-    </nav>
+    <button type="button" data-portal style="cursor:pointer;border:none;background:#105467;color:white;border-radius:20px;padding:9px 14px;font:600 14px system-ui;white-space:nowrap">Accedi</button></nav>
 
     <header class="hero">
         <div class="hero-content reveal">
@@ -569,13 +569,13 @@
             document.getElementById('req-cap').value = parsed.cap;
 
             // Avvia animazione scansione
-            btnCheck.innerHTML = 'Scansione...';
+            btnCheck.innerHTML = 'Preparazione…';
             btnCheck.style.pointerEvents = 'none';
             resultDiv.style.display = 'block';
             resultDiv.style.background = 'transparent';
             resultDiv.style.border = 'none';
             resultDiv.innerHTML = `
-                <div style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">Connessione ai nodi di rete in corso...</div>
+                <div style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">Preparazione della richiesta…</div>
                 <div class="progress-bar-wrap">
                     <div class="progress-bar-fill" id="scan-bar" style="width: 0%;"></div>
                 </div>
@@ -594,8 +594,8 @@
                     <div style="display:flex; align-items:center; gap:12px;">
                         <i class="ph-fill ph-check-circle" style="color: var(--primary); font-size: 28px;"></i>
                         <div>
-                            <strong style="color:#fff; display:block; font-size: 16px;">Indirizzo Coperto!</strong>
-                            <span style="color: var(--text-muted); font-size: 14px;">La tua zona è raggiunta dalla tecnologia Orion FWA.</span>
+                            <strong style="color:#fff; display:block; font-size: 16px;">Indirizzo da verificare</strong>
+                            <span style="color: var(--text-muted); font-size: 14px;">Invia la richiesta per ricevere conferma della copertura e della velocità disponibile.</span>
                         </div>
                     </div>
                 `;
@@ -621,7 +621,7 @@
     <!-- SCRIPT 2: DATABASE FIREBASE (INVIO DATI COMPLETI) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-        import { getDatabase, ref, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-database.js";
+        import { getDatabase, ref, push, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBJjhL9-d-2QMKDYviV7KfYhUOHWDAoasU",
@@ -655,7 +655,7 @@
                 return;
             }
             if(!db) {
-                alert("Test locale: In un server reale questo form invierebbe i dati al gestionale.");
+                alert("Servizio non disponibile. Riprova più tardi.");
                 return;
             }
 
@@ -692,13 +692,13 @@
             };
 
             try {
-                await push(ref(db, 'ordini'), dataObj);
-                await push(ref(db, 'richieste-servizi'), dataObj);
+                const key = push(ref(db, 'ordini')).key;
+                await update(ref(db), {['ordini/'+key]:dataObj, ['richieste-servizi/'+key]:dataObj});
                 document.getElementById('dati-personali').innerHTML = `
                     <div style="text-align:center; padding: 30px; border: 1px solid var(--primary); border-radius: 12px; background: rgba(0, 229, 255, 0.05);">
                         <i class="ph-fill ph-check-circle" style="color: var(--primary); font-size: 40px; margin-bottom: 10px;"></i>
                         <h3 style="color:#fff; margin-bottom: 5px;">Richiesta Inviata!</h3>
-                        <p style="color:var(--text-muted);">La tua richiesta per ${indirizzo}, ${citta} è stata registrata. Sarai contattato a breve per l'attivazione.</p>
+                        <p style="color:var(--text-muted);">La tua richiesta è stata registrata. Sarai contattato a breve per l'attivazione.</p>
                     </div>`;
             } catch (error) {
                 alert("Errore di connessione al database. Riprova più tardi.");
@@ -707,5 +707,6 @@
             }
         };
     </script>
+<script type="module" src="./portal.js"></script>
 </body>
 </html>
